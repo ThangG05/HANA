@@ -24,6 +24,10 @@ Monorepo gồm `frontend/` (Next.js), `backend/` (NestJS + Prisma) và PostgreSQ
 
 Mở `http://localhost:3000`. Mọi API nghiệp vụ yêu cầu phiên đăng nhập Supabase và kiểm tra quyền ở backend. Tạo tài khoản Auth/nhân viên/vai trò theo môi trường; dự án không lưu mật khẩu mẫu trong repository.
 
+## Deploy
+
+Xem [hướng dẫn triển khai Render và Vercel](DEPLOY_RENDER_VERCEL.md) để cấu hình API, frontend, Supabase và biến môi trường production.
+
 ## Nghiệp vụ đã có
 
 - Khách hàng, nguồn khách, nhiều cơ hội dịch vụ, tương tác và công việc theo dõi.
@@ -37,15 +41,3 @@ Quy tắc HANA đã cung cấp và những điểm còn chờ chốt nằm trong
 ## Lưu ý database
 
 Schema được quản lý bằng SQL trong `backend/db/migrations/`. `prisma db pull` sẽ ghi lại `backend/prisma/schema.prisma` từ trạng thái DB hiện tại và có thể làm mất thay đổi code chưa áp dụng. Không dùng `prisma migrate` cho dự án này. Sau khi thêm migration, áp dụng SQL và chạy `corepack pnpm db:generate` trong `backend/`.
-
-
-
-himassolp2005
-
-
-| Vai trò | Email đăng nhập | Mật khẩu mới |
-| --- | --- | --- |
-| Quản lý | `quanly@hana.test` | `2s0dJ-Fco1e2UP6lPH6rywG_SPLYKrtI` |
-| Tư vấn | `tuvan@hana.test` | `okbmhNOwCAyI_AKjNRP6i_R0F2qkyDIN` |
-| Bác sĩ | `bacsi@hana.test` | `PdZKiUVb3Wsl9WMLUL_BKzPK2F2nHWNI` |
-| Điều dưỡng/CSKH | `dieuduong@hana.test` | `OdzxqMO0SX_qvIoYqfwQO5_XcPuI-HtP` |

@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: hana-premium-crm-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm --filter @hana/backend build
+    startCommand: corepack pnpm --filter @hana/backend start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: HANA_PRIVATE_BUCKET
+        value: hana-private-clinical
+      - key: WEB_ORIGIN
+        sync: false

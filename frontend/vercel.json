@@ -1,0 +1,5 @@
+{
+  "installCommand": "cd .. && corepack pnpm install --frozen-lockfile",
+  "buildCommand": "cd .. && corepack pnpm --filter @hana/frontend build",
+  "framework": "nextjs"
+}
