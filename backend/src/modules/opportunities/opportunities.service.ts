@@ -66,6 +66,10 @@ export class OpportunitiesService {
 
   async chiTiet(user: AuthUser, pv: PhamVi, id: string) {
     const co = await this.tim(user, pv, id);
+    const caHoanThanh = await this.prisma.ca_thuc_hien.findMany({ where: { co_hoi_id: id, trang_thai: "hoan_thanh", lich_hen_id: { not: null } }, select: { lich_hen_id: true, chi_tiet_bao_gia_id: true } });
+    const lichDaRoi = await this.prisma.lich_hen.findMany({ where: { lich_hen_id: { in: caHoanThanh.map((c) => c.lich_hen_id).filter((x): x is string => !!x) }, roi_co_so_luc: { not: null } }, select: { lich_hen_id: true } });
+    const idsDaRoi = new Set(lichDaRoi.map((l) => l.lich_hen_id));
+    const hangMucDaChot = [...new Set(caHoanThanh.filter((c) => c.lich_hen_id && idsDaRoi.has(c.lich_hen_id)).map((c) => c.chi_tiet_bao_gia_id))];
     const lichSu = await this.prisma.lich_su_trang_thai.findMany({ where: { co_hoi_id: id }, orderBy: { thoi_diem: "asc" } });
     const nv = await this.prisma.nhan_vien.findMany({
       where: { nhan_vien_id: { in: lichSu.map((l) => l.nguoi_thay_doi_id).filter((x): x is string => !!x) } },
@@ -75,6 +79,7 @@ export class OpportunitiesService {
     const [giau] = await this.lamGiau([co]);
     return {
       ...giau,
+      hang_muc_da_chot_thanh_cong: hangMucDaChot,
       lich_su: lichSu.map((l) => ({ ...l, nguoi_thay_doi: nv.find((n) => n.nhan_vien_id === l.nguoi_thay_doi_id)?.ho_ten ?? null })),
       chuyen_duoc_den: CHUYEN_CO_HOI[co.trang_thai as TrangThaiCoHoi] ?? [],
     };
@@ -100,7 +105,7 @@ export class OpportunitiesService {
 
     const dichVu = await this.prisma.dich_vu.findFirst({ where: { dich_vu_id: dto.dichVuId, dang_hoat_dong: true }, select: { dich_vu_id: true } });
     if (!dichVu) throw new BadRequestException("Dịch vụ không tồn tại hoặc đã ngừng");
-    if (dto.nguonId && !(await this.prisma.nguon_khach.findUnique({ where: { nguon_id: dto.nguonId } }))) throw new BadRequestException("Nguồn khách không tồn tại");
+    if (dto.nguonId && !(await this.prisma.nguon_khach.findFirst({ where: { nguon_id: dto.nguonId, dang_hoat_dong: true }, select: { nguon_id: true } }))) throw new BadRequestException("Nguồn khách không tồn tại hoặc đã ngừng dùng");
     this.kiemTraNganSach(dto.nganSachTu, dto.nganSachDen);
 
     let tuVan = user.id;
@@ -133,7 +138,7 @@ export class OpportunitiesService {
   async sua(user: AuthUser, pv: PhamVi, id: string, dto: SuaCoHoiDto) {
     const cu = await this.tim(user, pv, id);
     if (KET_THUC.includes(cu.trang_thai as TrangThaiCoHoi)) throw new BadRequestException("Cơ hội đã kết thúc, không thể chỉnh sửa");
-    if (dto.nguonId && !(await this.prisma.nguon_khach.findUnique({ where: { nguon_id: dto.nguonId } }))) throw new BadRequestException("Nguồn khách không tồn tại");
+    if (dto.nguonId && dto.nguonId !== cu.nguon_id && !(await this.prisma.nguon_khach.findFirst({ where: { nguon_id: dto.nguonId, dang_hoat_dong: true }, select: { nguon_id: true } }))) throw new BadRequestException("Nguồn khách không tồn tại hoặc đã ngừng dùng");
     this.kiemTraNganSach(
       dto.nganSachTu ?? (cu.ngan_sach_tu == null ? null : Number(cu.ngan_sach_tu)),
       dto.nganSachDen ?? (cu.ngan_sach_den == null ? null : Number(cu.ngan_sach_den)),

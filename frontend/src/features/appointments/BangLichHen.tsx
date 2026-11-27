@@ -8,10 +8,12 @@ import { TrangThaiLich } from "@/src/components/tags";
 import { Loi } from "@/src/components/ui";
 import { DoiLichDialog } from "./DoiLichDialog";
 import { NutLichHen } from "./NutLichHen";
+import { AnhDieuTriDialog } from "../photos/AnhDieuTriDialog";
 import type { LichHen } from "./types";
 
 export function BangLichHen({ ds, tai, hienKhach = true }: { ds: LichHen[]; tai: () => void; hienKhach?: boolean }) {
   const [doi, setDoi] = useState<LichHen | null>(null);
+  const [anh, setAnh] = useState<LichHen | null>(null);
   const [loi, setLoi] = useState("");
   return (
     <>
@@ -46,15 +48,17 @@ export function BangLichHen({ ds, tai, hienKhach = true }: { ds: LichHen[]; tai:
                 </td>
                 <td data-label="Trạng thái">
                   <TrangThaiLich v={l.trang_thai} />
+                  {l.bao_bac_si_luc && <span className="sub">Đã báo bác sĩ lúc {gio(l.bao_bac_si_luc)} ngày {ngay(l.bao_bac_si_luc)}</span>}
                   {l.ly_do_huy && <span className="sub">{l.ly_do_huy}</span>}
                 </td>
-                <td data-label="Thao tác"><NutLichHen lich={l} tai={tai} doiLich={setDoi} baoLoi={setLoi} /></td>
+                <td data-label="Thao tác"><NutLichHen lich={l} tai={tai} doiLich={setDoi} xemAnh={setAnh} baoLoi={setLoi} /></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <DoiLichDialog lich={doi} dong={() => setDoi(null)} xong={tai} />
+      <AnhDieuTriDialog lich={anh} dong={() => setAnh(null)} />
     </>
   );
 }

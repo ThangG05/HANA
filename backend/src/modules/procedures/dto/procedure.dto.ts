@@ -1,6 +1,8 @@
 import { IsDateString, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
 
 export class TaoCaDto {
+  /** Lịch thực hiện đã xác nhận của cùng cơ hội và khách hàng. */
+  @IsUUID() lichHenId: string;
   @IsUUID() baoGiaId: string;
   /** Hạng mục báo giá mà ca này thực hiện. Một hạng mục có thể có nhiều ca (nhiều buổi). */
   @IsUUID() chiTietBaoGiaId: string;

@@ -69,9 +69,9 @@ export function LichHenFormDialog({ mo, dong, coHoiId, xong }: { mo: boolean; do
           </select>
         </Truong>
         <Truong nhan="Bắt đầu *">
-          <input type="datetime-local" required value={batDau} onChange={(e) => { setBatDau(e.target.value); if (e.target.value && (!ketThuc || ketThuc <= e.target.value)) setKetThuc(congPhut(e.target.value, 60)); }} />
+          <input type="datetime-local" required value={batDau} onChange={(e) => { setBatDau(e.target.value); if (e.target.value && (!ketThuc || ketThuc <= e.target.value)) setKetThuc(congPhut(e.target.value, 50)); }} />
         </Truong>
-        <Truong nhan="Kết thúc *"><input type="datetime-local" required min={batDau} value={ketThuc} onChange={(e) => setKetThuc(e.target.value)} /></Truong>
+        <Truong nhan="Kết thúc *" ghiChu="Gợi ý 50 phút/ca; thời lượng thực tế có thể chỉnh theo lịch bác sĩ."><input type="datetime-local" required min={batDau} value={ketThuc} onChange={(e) => setKetThuc(e.target.value)} /></Truong>
         <Truong nhan="Bác sĩ">
           <select value={bacSiId} onChange={(e) => setBacSiId(e.target.value)}>
             <option value="">Chưa chọn</option>
@@ -80,6 +80,7 @@ export function LichHenFormDialog({ mo, dong, coHoiId, xong }: { mo: boolean; do
           {(bacSi.data ?? []).length === 0 && !bacSi.dangTai && <small>Chưa có tài khoản nào mang vai trò bác sĩ.</small>}
         </Truong>
         <Truong nhan="Phòng"><input maxLength={50} placeholder="Ví dụ: P1" value={phong} onChange={(e) => setPhong(e.target.value)} /></Truong>
+        <p className="field-full muted small">Sale cần báo lịch bác sĩ trước 21:00 tối hôm trước. Tối đa 8 ca thực hiện mỗi bác sĩ trong ngày.</p>
         <div className="form-actions">
           <button type="button" className="btn btn-ghost" onClick={dong}>Hủy</button>
           <button className="btn" disabled={dang}>{dang ? "Đang đặt…" : "Đặt lịch"}</button>

@@ -50,4 +50,12 @@ Backup `public` không chứa Supabase Auth users và Storage objects. Khôi ph�
 
 ## Thay đổi tiếp theo
 
-Tạo file SQL mới, số tiếp theo bắt đầu `010_...` để tránh nhầm với lịch sử 001–009 đã thất lạc. Không chỉnh sửa `000`/`001` sau khi đã áp dụng lên môi trường dùng chung. Prisma schema là bản introspect phục vụ code, không phải công cụ migrate của dự án.
+Migration tiếp theo dùng số `012_...`. Dải 002–009 giữ trống để tránh nhầm với lịch sử đã thất lạc. Không chỉnh sửa file đã áp dụng lên môi trường dùng chung. Prisma schema phục vụ code, không phải công cụ migrate của dự án.
+
+## Thay đổi nghiệp vụ tháng 11/2026
+
+`010_hana_operational_rules.sql` bổ sung người duyệt báo giá, sale/hạng mục và thời điểm xác nhận của khoản thu, thông tin báo lịch bác sĩ, mốc khách rời cơ sở, liên kết ca với lịch hẹn và ảnh với lượt hẹn. File cũng cấp quyền cần thiết cho lễ tân xem ca ở mức vận hành, thu tiền và nhập ảnh. Migration này đã được áp dụng vào database trong `.env` ngày 16/11/2026. Với môi trường khác, sao lưu trước và chạy đúng một lần. Không chạy `prisma db pull` trước khi đưa các thay đổi Prisma schema cùng đợt lên môi trường mới.
+
+`011_source_catalog_permissions.sql` cấp quyền xem/thêm/sửa danh mục nguồn khách cho quản lý. Đã áp dụng vào database trong `.env` ngày 16/11/2026. Với môi trường khác, chạy sau `010`.
+
+Ảnh lưu trong Supabase Storage bucket riêng tư `hana-private-clinical`; backend cần `SUPABASE_SERVICE_ROLE_KEY` trong `.env` phía server. Bucket được tạo ở lần truy cập đầu nếu chưa tồn tại. Không đưa khóa service role vào biến `NEXT_PUBLIC_*` hoặc Git. File mẫu hồ sơ y khoa chính thức, quy tắc hoàn/thiếu tiền và tích hợp hóa đơn sẽ được bổ sung ở migration/đợt riêng sau khi HANA chốt.

@@ -3,7 +3,7 @@ export const NHAN_CO_HOI: Record<string, string> = {
   dang_tu_van: "Đang tư vấn",
   da_hen: "Đã hẹn",
   da_kham: "Đã khám",
-  da_chot: "Đã chốt",
+  da_chot: "Đã đồng ý báo giá",
   dang_hau_phau: "Đang hậu phẫu",
   hoan_tat: "Hoàn tất",
   can_nuoi_duong: "Cần nuôi dưỡng",
@@ -26,7 +26,7 @@ export const NHAN_LOAI_LICH: Record<string, string> = { kham: "Khám", thuc_hien
 
 export const NHAN_CONG_VIEC: Record<string, string> = { cho_lam: "Chờ làm", dang_lam: "Đang làm", hoan_thanh: "Hoàn thành", huy: "Đã hủy" };
 export const NHAN_UU_TIEN: Record<string, string> = { thap: "Thấp", binh_thuong: "Bình thường", cao: "Cao", khan_cap: "Khẩn cấp" };
-export const LOAI_CONG_VIEC: Record<string, string> = { goi_lai: "Gọi lại", nhac_lich: "Nhắc lịch", gui_bao_gia: "Gửi báo giá", cham_soc: "Chăm sóc", khac: "Khác" };
+export const LOAI_CONG_VIEC: Record<string, string> = { goi_lai: "Gọi lại", goi_hen_lai: "Gọi hẹn lại", bao_lich_bac_si: "Báo lịch bác sĩ", nhac_lich: "Nhắc lịch", gui_bao_gia: "Gửi báo giá", cham_soc: "Chăm sóc", khac: "Khác" };
 
 export const NHAN_KENH: Record<string, string> = {
   dien_thoai: "Điện thoại",

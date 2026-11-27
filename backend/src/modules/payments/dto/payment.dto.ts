@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from "class-validator";
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
 import { PaginationDto } from "../../../common/dto/pagination.dto.js";
 
 const PHUONG_THUC = ["tien_mat", "chuyen_khoan", "the"] as const;
@@ -7,6 +7,10 @@ const TIEN_TOI_DA = 10_000_000_000;
 
 export class TaoThuTienDto {
   @IsUUID() baoGiaId: string;
+  /** Mỗi khoản thực thu thuộc một sale, không chia tỷ lệ. */
+  @IsUUID() salePhuTrachId: string;
+  /** Bắt buộc khi báo giá có nhiều hạng mục. */
+  @IsOptional() @IsUUID() chiTietBaoGiaId?: string;
   @IsIn(["dat_coc", "thanh_toan"]) loai: "dat_coc" | "thanh_toan";
   /** VND, số nguyên dương. */
   @Type(() => Number) @IsInt() @Min(1) @Max(TIEN_TOI_DA) soTien: number;
@@ -29,4 +33,9 @@ export class TaoHoanTienDto {
 
 export class TruyVanCongNoDto extends PaginationDto {
   @IsOptional() @IsString() @MaxLength(100) q?: string;
+}
+
+export class TruyVanDoanhSoDto {
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) tuNgay?: string;
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) denNgay?: string;
 }

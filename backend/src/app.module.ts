@@ -20,6 +20,7 @@ import { CareModule } from "./modules/care/care.module.js";
 import { ProceduresModule } from "./modules/procedures/procedures.module.js";
 import { QuotesModule } from "./modules/quotes/quotes.module.js";
 import { ConsentsModule } from "./modules/consents/consents.module.js";
+import { PhotosModule } from "./modules/photos/photos.module.js";
 
 @Module({
   imports: [
@@ -34,7 +35,7 @@ import { ConsentsModule } from "./modules/consents/consents.module.js";
     TasksModule,
     AppointmentsModule,
     ConsultationsModule,
-    QuotesModule, PaymentsModule, ProceduresModule, CareModule, ConsentsModule,
+    QuotesModule, PaymentsModule, ProceduresModule, CareModule, ConsentsModule, PhotosModule,
   ],
   controllers: [HealthController],
   providers: [

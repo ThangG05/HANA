@@ -22,17 +22,20 @@ const NHOM: ReadonlyArray<{ ten: string; muc: readonly Muc[] }> = [
     { href: "/appointments/all", ten: "Tra cứu lịch hẹn", icon: "calendar", quyen: "lich_hen" },
     { href: "/care", ten: "Chăm sóc sau ca", icon: "heart", quyen: "cham_soc" },
     { href: "/care-templates", ten: "Mẫu chăm sóc", icon: "heart", quyen: "mau_cham_soc" },
+    { href: "/services", ten: "Danh mục dịch vụ", icon: "spark", quyen: "dich_vu" },
+    { href: "/sources", ten: "Nguồn khách", icon: "users", quyen: "nguon_khach" },
   ] },
   { ten: "Tài chính", muc: [
     { href: "/payments", ten: "Công nợ khách hàng", icon: "wallet", quyen: "thanh_toan" },
     { href: "/payments/pending", ten: "Chờ xác nhận", icon: "wallet", quyen: "thanh_toan" },
+    { href: "/payments/sales", ten: "Doanh số sale", icon: "wallet", quyen: "thanh_toan" },
   ] },
 ];
 
 const TEN_TRANG: Record<string, string> = {
   dashboard: "Tổng quan", customers: "Khách hàng", opportunities: "Cơ hội dịch vụ",
   appointments: "Lịch hẹn", tasks: "Công việc", care: "Chăm sóc sau ca",
-  "care-templates": "Mẫu chăm sóc", payments: "Thanh toán", pending: "Chờ xác nhận", all: "Tra cứu lịch hẹn",
+  "care-templates": "Mẫu chăm sóc", services: "Danh mục dịch vụ", sources: "Nguồn khách", payments: "Thanh toán", pending: "Chờ xác nhận", sales: "Doanh số sale", all: "Tra cứu lịch hẹn",
 };
 
 function Khung({ children }: { children: ReactNode }) {
@@ -66,7 +69,7 @@ function Khung({ children }: { children: ReactNode }) {
         <div className="side-context"><span>Cơ sở làm việc</span><b>{coSo.dangTai ? "Đang tải…" : tenCoSo}</b></div>
         <nav className="nav" aria-label="Chức năng">
           {NHOM.map((nhom) => {
-            const muc = nhom.muc.filter((m) => !m.quyen || can(m.quyen, "xem") || (m.href === "/care" && can("canh_bao_y_khoa", "xem")));
+            const muc = nhom.muc.filter((m) => !m.quyen || (m.href === "/payments/sales" ? can("thanh_toan", "duyet") : m.href === "/services" || m.href === "/sources" ? can(m.quyen, "sua") : can(m.quyen, "xem")) || (m.href === "/care" && can("canh_bao_y_khoa", "xem")));
             return muc.length ? <div className="nav-group" key={nhom.ten}>
               <span className="nav-group-title">{nhom.ten}</span>
               {muc.map((m) => <Link key={m.href} href={m.href} title={m.ten} aria-current={duong === m.href || (m.href !== "/appointments" && m.href !== "/payments" && duong.startsWith(m.href + "/")) ? "page" : undefined}><AppIcon name={m.icon} /><span>{m.ten}</span></Link>)}

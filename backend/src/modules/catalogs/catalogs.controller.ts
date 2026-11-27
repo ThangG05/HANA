@@ -4,6 +4,7 @@ import { AllowAnyStaff, RequirePermission } from "../../common/decorators/requir
 import type { AuthUser } from "../../common/types/auth-user.js";
 import { CatalogsService } from "./catalogs.service.js";
 import { SuaDichVuDto, TaoDichVuDto } from "./dto/service.dto.js";
+import { SuaNguonDto, TaoNguonDto } from "./dto/source.dto.js";
 
 @Controller()
 export class CatalogsController {
@@ -16,7 +17,13 @@ export class CatalogsController {
   }
 
   @Get("sources") @AllowAnyStaff()
-  nguonKhach() { return this.catalogs.nguonKhach(); }
+  nguonKhach(@CurrentUser() user: AuthUser, @Query("includeInactive") includeInactive?: string) { return this.catalogs.nguonKhach(user, includeInactive === "true"); }
+
+  @Post("sources") @RequirePermission("nguon_khach", "them")
+  taoNguon(@CurrentUser() user: AuthUser, @Body() dto: TaoNguonDto) { return this.catalogs.taoNguon(user, dto); }
+
+  @Patch("sources/:id") @RequirePermission("nguon_khach", "sua")
+  suaNguon(@CurrentUser() user: AuthUser, @Param("id", ParseUUIDPipe) id: string, @Body() dto: SuaNguonDto) { return this.catalogs.suaNguon(user, id, dto); }
 
   @Get("facilities") @AllowAnyStaff()
   coSo() { return this.catalogs.coSo(); }
@@ -29,5 +36,5 @@ export class CatalogsController {
   taoDichVu(@CurrentUser() user: AuthUser, @Body() dto: TaoDichVuDto) { return this.catalogs.taoDichVu(user, dto); }
 
   @Patch("services/:id") @RequirePermission("dich_vu", "sua")
-  suaDichVu(@Param("id", ParseUUIDPipe) id: string, @Body() dto: SuaDichVuDto) { return this.catalogs.suaDichVu(id, dto); }
+  suaDichVu(@CurrentUser() user: AuthUser, @Param("id", ParseUUIDPipe) id: string, @Body() dto: SuaDichVuDto) { return this.catalogs.suaDichVu(user, id, dto); }
 }

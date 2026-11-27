@@ -56,6 +56,7 @@ export default function OpportunityDetail() {
     <>
       <TieuDeTrang tieuDe={c.khach_hang?.ho_ten ?? "Cơ hội"} phu={`${c.dich_vu?.ten_dich_vu ?? ""} · tiếp nhận ${ngay(c.ngay_tiep_nhan)}`}>
         <TrangThaiCoHoi v={c.trang_thai} />
+        {c.hang_muc_da_chot_thanh_cong.length > 0 && <span className="badge">{c.hang_muc_da_chot_thanh_cong.length} hạng mục đã thực hiện, khách đã rời cơ sở</span>}
         <Link className="btn btn-ghost" href={`/customers/${c.khach_hang_id}`}>Hồ sơ khách</Link>
       </TieuDeTrang>
 

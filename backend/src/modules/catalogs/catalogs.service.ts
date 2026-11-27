@@ -1,11 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service.js";
+import { AuditService } from "../../audit/audit.service.js";
 import { phamViCua, type AuthUser } from "../../common/types/auth-user.js";
 import { SuaDichVuDto, TaoDichVuDto } from "./dto/service.dto.js";
+import { SuaNguonDto, TaoNguonDto } from "./dto/source.dto.js";
 
 @Injectable()
 export class CatalogsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
   async dichVu(user: AuthUser, kemNgungDung: boolean) {
     // Chỉ người có quyền sửa danh mục mới xem được dịch vụ đã ngừng.
@@ -22,8 +24,8 @@ export class CatalogsService {
 
   async taoDichVu(user: AuthUser, dto: TaoDichVuDto) {
     this.kiemTraGia(dto.giaThamKhaoTu, dto.giaThamKhaoDen);
-    return this.prisma.dich_vu.create({
-      data: {
+    return this.prisma.$transaction(async (tx) => {
+      const dv = await tx.dich_vu.create({ data: {
         ten_dich_vu: dto.tenDichVu.trim(),
         nhom_dich_vu: dto.nhomDichVu.trim(),
         mo_ta: dto.moTa,
@@ -31,17 +33,18 @@ export class CatalogsService {
         gia_tham_khao_den: dto.giaThamKhaoDen,
         thoi_luong_du_kien: dto.thoiLuongDuKien,
         nguoi_tao_id: user.id,
-      },
+      } });
+      await this.audit.ghi(user.id, "dich_vu", dv.dich_vu_id, "them", tx);
+      return dv;
     });
   }
 
-  async suaDichVu(id: string, dto: SuaDichVuDto) {
+  async suaDichVu(user: AuthUser, id: string, dto: SuaDichVuDto) {
     const cu = await this.prisma.dich_vu.findUnique({ where: { dich_vu_id: id } });
     if (!cu) throw new NotFoundException("Không tìm thấy dịch vụ");
     this.kiemTraGia(dto.giaThamKhaoTu ?? (cu.gia_tham_khao_tu == null ? null : Number(cu.gia_tham_khao_tu)), dto.giaThamKhaoDen ?? (cu.gia_tham_khao_den == null ? null : Number(cu.gia_tham_khao_den)));
-    return this.prisma.dich_vu.update({
-      where: { dich_vu_id: id },
-      data: {
+    return this.prisma.$transaction(async (tx) => {
+      const dv = await tx.dich_vu.update({ where: { dich_vu_id: id }, data: {
         ten_dich_vu: dto.tenDichVu?.trim(),
         nhom_dich_vu: dto.nhomDichVu?.trim(),
         mo_ta: dto.moTa,
@@ -49,12 +52,50 @@ export class CatalogsService {
         gia_tham_khao_den: dto.giaThamKhaoDen,
         thoi_luong_du_kien: dto.thoiLuongDuKien,
         dang_hoat_dong: dto.dangHoatDong,
-      },
+      } });
+      await this.audit.ghi(user.id, "dich_vu", id, "sua", tx);
+      return dv;
     });
   }
 
-  nguonKhach() {
-    return this.prisma.nguon_khach.findMany({ where: { dang_hoat_dong: true }, orderBy: [{ kenh: "asc" }, { ten_chien_dich: "asc" }] });
+  nguonKhach(user: AuthUser, kemNgungDung = false) {
+    const xemTatCa = kemNgungDung && phamViCua(user, "nguon_khach", "sua") !== null;
+    return this.prisma.nguon_khach.findMany({ where: xemTatCa ? {} : { dang_hoat_dong: true }, orderBy: [{ kenh: "asc" }, { ten_chien_dich: "asc" }] });
+  }
+
+  private async kiemTraMaNguon(ma: string | undefined, ngoaiId?: string) {
+    if (!ma) return;
+    const daCo = await this.prisma.nguon_khach.findFirst({ where: { ma_chien_dich: { equals: ma, mode: "insensitive" }, ...(ngoaiId && { nguon_id: { not: ngoaiId } }) }, select: { nguon_id: true } });
+    if (daCo) throw new BadRequestException("Mã chiến dịch đã được sử dụng");
+  }
+
+  async taoNguon(user: AuthUser, dto: TaoNguonDto) {
+    const ma = dto.maChienDich?.trim() || null;
+    await this.kiemTraMaNguon(ma ?? undefined);
+    return this.prisma.$transaction(async (tx) => {
+      const nguon = await tx.nguon_khach.create({ data: {
+        kenh: dto.kenh.trim(), ten_chien_dich: dto.tenChienDich?.trim() || null,
+        ma_chien_dich: ma, nguoi_tao_id: user.id,
+      } });
+      await this.audit.ghi(user.id, "nguon_khach", nguon.nguon_id, "them", tx);
+      return nguon;
+    });
+  }
+
+  async suaNguon(user: AuthUser, id: string, dto: SuaNguonDto) {
+    if (!(await this.prisma.nguon_khach.findUnique({ where: { nguon_id: id }, select: { nguon_id: true } }))) throw new NotFoundException("Không tìm thấy nguồn khách");
+    const ma = dto.maChienDich === undefined ? undefined : dto.maChienDich.trim() || null;
+    await this.kiemTraMaNguon(ma ?? undefined, id);
+    return this.prisma.$transaction(async (tx) => {
+      const nguon = await tx.nguon_khach.update({ where: { nguon_id: id }, data: {
+        kenh: dto.kenh?.trim(),
+        ten_chien_dich: dto.tenChienDich === undefined ? undefined : dto.tenChienDich.trim() || null,
+        ma_chien_dich: ma,
+        dang_hoat_dong: dto.dangHoatDong,
+      } });
+      await this.audit.ghi(user.id, "nguon_khach", id, "sua", tx);
+      return nguon;
+    });
   }
 
   coSo() {

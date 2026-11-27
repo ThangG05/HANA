@@ -73,6 +73,7 @@ export class ProceduresService {
       co_hoi_id: c.co_hoi_id,
       bao_gia_id: c.bao_gia_id,
       chi_tiet_bao_gia_id: c.chi_tiet_bao_gia_id,
+      lich_hen_id: c.lich_hen_id,
       ten_hang_muc: hm.find((h) => h.chi_tiet_bao_gia_id === c.chi_tiet_bao_gia_id)?.ten_hang_muc_tai_thoi_diem_bao_gia ?? null,
       bac_si_id: c.bac_si_id,
       bac_si: nv.find((n) => n.nhan_vien_id === c.bac_si_id)?.ho_ten ?? null,
@@ -130,11 +131,19 @@ export class ProceduresService {
     const hm = await this.prisma.chi_tiet_bao_gia.findFirst({ where: { chi_tiet_bao_gia_id: dto.chiTietBaoGiaId, bao_gia_id: bg.bao_gia_id }, select: { chi_tiet_bao_gia_id: true } });
     if (!hm) throw new BadRequestException("Hạng mục không thuộc báo giá này");
 
-    const bacSiId = dto.bacSiId ?? (user.vaiTro.includes("bac_si") ? user.id : undefined);
+    const lich = await this.prisma.lich_hen.findFirst({ where: {
+      lich_hen_id: dto.lichHenId, co_hoi_id: coHoi.co_hoi_id, khach_hang_id: coHoi.khach_hang_id,
+      loai_lich_hen: "thuc_hien", trang_thai: { in: ["da_xac_nhan", "da_den"] },
+    } });
+    if (!lich?.bac_si_id) throw new BadRequestException("Chọn lịch thực hiện đã xác nhận và có bác sĩ của khách");
+    if (dto.bacSiId && dto.bacSiId !== lich.bac_si_id) throw new BadRequestException("Bác sĩ ca phải trùng lịch hẹn");
+    if (dto.coSoId && dto.coSoId !== lich.co_so_id) throw new BadRequestException("Cơ sở ca phải trùng lịch hẹn");
+
+    const bacSiId = lich.bac_si_id;
     if (!bacSiId) throw new BadRequestException("Chọn bác sĩ thực hiện");
     if (!(await this.scope.duocGiaoCho(user, pv, bacSiId))) throw new ForbiddenException("Bạn không được lập ca cho bác sĩ này");
     await this.kiemTraBacSi(bacSiId);
-    const coSoId = dto.coSoId ?? user.coSoId;
+    const coSoId = lich.co_so_id;
     if (!coSoId) throw new BadRequestException("Chọn cơ sở thực hiện");
     await this.kiemTraCoSo(coSoId);
 
@@ -142,7 +151,7 @@ export class ProceduresService {
       data: {
         khach_hang_id: coHoi.khach_hang_id, co_hoi_id: coHoi.co_hoi_id, tham_kham_id: bg.tham_kham_id, bao_gia_id: bg.bao_gia_id,
         chi_tiet_bao_gia_id: dto.chiTietBaoGiaId, bac_si_id: bacSiId, co_so_id: coSoId,
-        du_kien_luc: dto.duKienLuc ? new Date(dto.duKienLuc) : null, nguoi_tao_id: user.id,
+        lich_hen_id: lich.lich_hen_id, du_kien_luc: lich.bat_dau, nguoi_tao_id: user.id,
       },
     });
     await this.audit.ghi(user.id, "ca_thuc_hien", ca.ca_id, "them");
@@ -151,6 +160,7 @@ export class ProceduresService {
 
   async doiLich(user: AuthUser, pv: PhamVi, id: string, dto: DoiLichCaDto) {
     const ca = await this.timCaDeSua(user, pv, id);
+    if (ca.lich_hen_id) throw new BadRequestException("Ca đã gắn lịch hẹn: hãy đổi lịch ở mục Lịch hẹn");
     if (!["du_kien", "hoan"].includes(ca.trang_thai)) throw loi422("TRANG_THAI_KHONG_HOP_LE", "Chỉ đổi lịch được khi ca đang dự kiến hoặc hoãn.");
     if (dto.bacSiId && dto.bacSiId !== ca.bac_si_id) {
       if (!(await this.scope.duocGiaoCho(user, pv, dto.bacSiId))) throw new ForbiddenException("Bạn không được giao ca cho bác sĩ này");
@@ -211,7 +221,7 @@ export class ProceduresService {
       this.prisma.co_hoi_dich_vu.findUniqueOrThrow({ where: { co_hoi_id: ca.co_hoi_id } }),
     ]);
     if (bg.trang_thai !== "da_chap_nhan") throw loi422("BAO_GIA_KHONG_CON_HIEU_LUC", "Báo giá của ca này không còn hiệu lực (đã được thay bằng phiên bản khác). Hủy ca và lập lại trên báo giá mới.");
-    if (!TRANG_THAI_CO_HOI_DUOC_BAT_DAU_CA.includes(coHoi.trang_thai)) throw loi422("CO_HOI_CHUA_CHOT", "Cơ hội chưa ở trạng thái Đã chốt, chưa bắt đầu ca được.");
+    if (!TRANG_THAI_CO_HOI_DUOC_BAT_DAU_CA.includes(coHoi.trang_thai)) throw loi422("CO_HOI_CHUA_CHOT", "Cơ hội chưa ở trạng thái Đã đồng ý báo giá, chưa bắt đầu ca được.");
     if (COC_TOI_THIEU_PHAN_TRAM_KHI_BAT_DAU_CA > 0) {
       const t = (await tongHopTien(this.prisma, [bg.bao_gia_id])).get(bg.bao_gia_id)!;
       const can = Math.ceil((t.tong * COC_TOI_THIEU_PHAN_TRAM_KHI_BAT_DAU_CA) / 100);

@@ -41,8 +41,8 @@ export async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
   try {
     res = await fetch(`${API}${path}${lamSachQuery(opts.query)}`, {
       method: opts.method ?? "GET",
-      headers: { Authorization: `Bearer ${token}`, ...(opts.body !== undefined && { "Content-Type": "application/json" }) },
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      headers: { Authorization: `Bearer ${token}`, ...(opts.body !== undefined && !(opts.body instanceof FormData) && { "Content-Type": "application/json" }) },
+      body: opts.body instanceof FormData ? opts.body : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       cache: "no-store",
     });
   } catch {

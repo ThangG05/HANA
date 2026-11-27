@@ -6,6 +6,7 @@ import { loiToiThongBao } from "@/src/lib/api-client";
 import { ngayGio, tien } from "@/src/lib/formatters";
 import { useApi } from "@/src/lib/use-api";
 import { Dialog, Loi, Nhan, Trong, Truong } from "@/src/components/ui";
+import { layNhanVien } from "../catalogs/api";
 import { huyChoXacNhan, hoanTien, layThanhToanTheoCoHoi, thuTien, xacNhanThu } from "./api";
 import type { GiaoDich, TienBaoGia } from "./types";
 
@@ -54,7 +55,7 @@ export function ThanhToanPanel({ coHoiId, xong }: { coHoiId: string; xong: () =>
                   {b.giao_dich.map((g) => (
                     <tr key={g.thanh_toan_id}>
                       <td>{ngayGio(g.thoi_diem)}</td>
-                      <td>{LOAI[g.loai_giao_dich]} · {PHUONG_THUC[g.phuong_thuc]}{g.ma_giao_dich && <span className="muted"> · {g.ben_cung_cap} {g.ma_giao_dich}</span>}<div className="muted">{g.thu_ngan}</div></td>
+                      <td>{LOAI[g.loai_giao_dich]} · {PHUONG_THUC[g.phuong_thuc]}{g.ma_giao_dich && <span className="muted"> · {g.ben_cung_cap} {g.ma_giao_dich}</span>}<div className="muted">Thu ngân: {g.thu_ngan ?? "—"} · Sale: {g.sale_phu_trach ?? "Chưa gắn"}</div></td>
                       <td style={{ textAlign: "right" }}>{g.loai_giao_dich === "hoan_tien" ? "−" : ""}{tien(g.so_tien)}<div><Nhan ten={TRANG_THAI[g.trang_thai]} tone={TONE[g.trang_thai]} /></div></td>
                       <td style={{ textAlign: "right" }}>
                         {g.trang_thai === "cho_xac_nhan" && can("thanh_toan", "sua") && (
@@ -91,19 +92,23 @@ function ThuTienDialog({ bg, dong, xong }: { bg: TienBaoGia | null; dong: () => 
   const [ma, setMa] = useState("");
   const [ben, setBen] = useState("");
   const [cho, setCho] = useState(false);
+  const [saleId, setSaleId] = useState("");
+  const [hangMucId, setHangMucId] = useState("");
+  const sale = useApi(() => (bg ? layNhanVien("tu_van") : Promise.resolve([])), [bg?.bao_gia_id]);
   const [loi, setLoi] = useState("");
   const [dang, setDang] = useState(false);
-  useEffect(() => { if (bg) { setLoai(bg.thuc_thu > 0 ? "thanh_toan" : "dat_coc"); setSoTien(""); setPt("tien_mat"); setMa(""); setBen(""); setCho(false); setLoi(""); } }, [bg]);
+  useEffect(() => { if (bg) { setLoai(bg.thuc_thu > 0 ? "thanh_toan" : "dat_coc"); setSoTien(""); setPt("tien_mat"); setMa(""); setBen(""); setCho(false); setSaleId(""); setHangMucId(bg.hang_muc.length === 1 ? bg.hang_muc[0].chi_tiet_bao_gia_id : ""); setLoi(""); } }, [bg]);
 
   async function gui(e: FormEvent) {
     e.preventDefault();
     if (!bg) return;
     const n = Math.trunc(Number(soTien));
     if (!(n > 0)) return setLoi("Nhập số tiền lớn hơn 0.");
+    if (!saleId || !hangMucId) return setLoi("Chọn sale phụ trách và hạng mục dịch vụ.");
     if (n > bg.con_lai) return setLoi(`Số tiền vượt phần còn phải thu (${tien(bg.con_lai)}).`);
     setDang(true); setLoi("");
     try {
-      await thuTien({ baoGiaId: bg.bao_gia_id, loai, soTien: n, phuongThuc: pt, ...(ma.trim() && { maGiaoDich: ma.trim(), benCungCap: ben.trim() }), ...(cho && pt === "chuyen_khoan" && { choXacNhan: true }) });
+      await thuTien({ baoGiaId: bg.bao_gia_id, salePhuTrachId: saleId, chiTietBaoGiaId: hangMucId, loai, soTien: n, phuongThuc: pt, ...(ma.trim() && { maGiaoDich: ma.trim(), benCungCap: ben.trim() }), ...(cho && pt === "chuyen_khoan" && { choXacNhan: true }) });
       xong(); dong();
     } catch (err) { setLoi(loiToiThongBao(err)); } finally { setDang(false); }
   }
@@ -113,6 +118,8 @@ function ThuTienDialog({ bg, dong, xong }: { bg: TienBaoGia | null; dong: () => 
       <form className="form" onSubmit={gui}>
         <div className="field-full"><Loi>{loi}</Loi></div>
         {bg && <p className="field-full muted small">Còn phải thu: <b>{tien(bg.con_lai)}</b></p>}
+        <Truong nhan="Sale phụ trách khoản thu *"><select required value={saleId} onChange={(e) => setSaleId(e.target.value)}><option value="">Chọn sale</option>{(sale.data ?? []).map((n) => <option key={n.nhan_vien_id} value={n.nhan_vien_id}>{n.ho_ten}</option>)}</select></Truong>
+        <Truong nhan="Hạng mục dịch vụ *"><select required value={hangMucId} onChange={(e) => setHangMucId(e.target.value)}><option value="">Chọn hạng mục</option>{bg?.hang_muc.map((h) => <option key={h.chi_tiet_bao_gia_id} value={h.chi_tiet_bao_gia_id}>{h.ten}</option>)}</select></Truong>
         <Truong nhan="Loại khoản thu">
           <select value={loai} onChange={(e) => setLoai(e.target.value as "dat_coc" | "thanh_toan")}>
             <option value="dat_coc">Đặt cọc</option><option value="thanh_toan">Thanh toán</option>

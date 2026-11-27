@@ -24,7 +24,7 @@ export interface LichSuTrangThai {
   ly_do: string | null;
   nguoi_thay_doi: string | null;
 }
-export interface CoHoiChiTiet extends CoHoi { lich_su: LichSuTrangThai[]; chuyen_duoc_den: string[] }
+export interface CoHoiChiTiet extends CoHoi { lich_su: LichSuTrangThai[]; chuyen_duoc_den: string[]; hang_muc_da_chot_thanh_cong: string[] }
 
 export interface NhapCoHoi {
   khachHangId: string;

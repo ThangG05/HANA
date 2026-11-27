@@ -5,6 +5,9 @@ export interface LichHen {
   co_so_id: string;
   bac_si_id: string | null;
   phong: string | null;
+  bao_bac_si_luc: string | null;
+  nguoi_bao_id: string | null;
+  roi_co_so_luc: string | null;
   loai_lich_hen: string;
   bat_dau: string;
   ket_thuc: string;
@@ -14,5 +17,5 @@ export interface LichHen {
   bac_si: string | null;
   co_so: string | null;
 }
-export interface NhapLichHen { coHoiId: string; coSoId: string; bacSiId?: string; phong?: string; loaiLichHen?: string; batDau: string; ketThuc: string }
+export interface NhapLichHen { coHoiId: string; coSoId: string; bacSiId?: string; phong?: string; loaiLichHen?: string; batDau: string; ketThuc?: string }
 export interface NhapDoiLich { batDau: string; ketThuc: string; coSoId?: string; bacSiId?: string; phong?: string; lyDo?: string }

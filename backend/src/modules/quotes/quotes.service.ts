@@ -3,12 +3,11 @@ import { PrismaService } from "../../prisma/prisma.service.js";
 import { AuditService } from "../../audit/audit.service.js";
 import { ScopeService } from "../../common/scope.service.js";
 import { phamViCua, type AuthUser, type PhamVi } from "../../common/types/auth-user.js";
-import { HIEU_LUC_MAC_DINH_NGAY, NGUONG_GIAM_GIA_PHAN_TRAM, type TrangThaiBaoGia } from "../../common/utils/trang-thai.js";
+import { type TrangThaiBaoGia } from "../../common/utils/trang-thai.js";
 import { HangMucDto, SuaBaoGiaDto, TaoBaoGiaDto } from "./dto/quote.dto.js";
 import { tongHopTien } from "../payments/tong-hop.js";
-import { giamQuaMuc, tinhBaoGia } from "./tinh-tien.js";
+import { tinhBaoGia } from "./tinh-tien.js";
 
-const NGAY_MS = 86_400_000;
 const CO_HOI_KET_THUC = ["hoan_tat", "ngung_cham_soc"];
 const so = (v: { toString(): string } | number | string): number => Number(v.toString());
 
@@ -48,7 +47,7 @@ export class QuotesService {
       this.prisma.chi_tiet_bao_gia.findMany({ where: { bao_gia_id: { in: ids } }, orderBy: { ngay_tao: "asc" } }),
       this.prisma.lan_tham_kham.findMany({ where: { tham_kham_id: { in: ds.map((b) => b.tham_kham_id) } }, select: { tham_kham_id: true, bac_si_id: true, thoi_diem_kham: true } }),
     ]);
-    const nguoiIds = [...new Set([...ds.map((b) => b.nguoi_lap_id), ...kham.map((k) => k.bac_si_id)].filter((x): x is string => !!x))];
+    const nguoiIds = [...new Set([...ds.map((b) => b.nguoi_lap_id), ...ds.map((b) => b.nguoi_duyet_id), ...kham.map((k) => k.bac_si_id)].filter((x): x is string => !!x))];
     const nv = await this.prisma.nhan_vien.findMany({ where: { nhan_vien_id: { in: nguoiIds } }, select: { nhan_vien_id: true, ho_ten: true } });
     const ten = (id: string | null) => nv.find((n) => n.nhan_vien_id === id)?.ho_ten ?? null;
     const bayGio = Date.now();
@@ -75,6 +74,8 @@ export class QuotesService {
         hieu_luc_den: b.hieu_luc_den,
         khach_xac_nhan_luc: b.khach_xac_nhan_luc,
         nguoi_lap: ten(b.nguoi_lap_id),
+        nguoi_duyet: ten(b.nguoi_duyet_id),
+        duyet_luc: b.duyet_luc,
         // Báo giá đã gửi nhưng quá hạn: coi như hết hạn khi hiển thị và khi chấp nhận.
         da_het_han: b.trang_thai === "da_gui" && !!b.hieu_luc_den && b.hieu_luc_den.getTime() < bayGio,
         tham_kham: k ? { tham_kham_id: k.tham_kham_id, bac_si: ten(k.bac_si_id), thoi_diem_kham: k.thoi_diem_kham } : null,
@@ -242,6 +243,9 @@ export class QuotesService {
   }
 
   async gui(user: AuthUser, pv: PhamVi, id: string) {
+    if (!user.vaiTro.includes("quan_ly") || !phamViCua(user, "bao_gia", "duyet")) {
+      throw new ForbiddenException("Chỉ quản lý được duyệt và gửi báo giá");
+    }
     const { bg, coHoi } = await this.timBaoGia(user, pv, id);
     if (bg.trang_thai !== "nhap") throw new UnprocessableEntityException({ statusCode: 422, code: "TRANG_THAI_KHONG_HOP_LE", message: "Chỉ gửi được báo giá đang ở trạng thái nháp" });
     if (CO_HOI_KET_THUC.includes(coHoi.trang_thai)) throw new BadRequestException("Cơ hội đã kết thúc, không thể gửi báo giá");
@@ -251,21 +255,13 @@ export class QuotesService {
     const tien = tinhBaoGia(items.map((i) => ({ soLuong: i.so_luong, donGia: so(i.don_gia), giamGia: so(i.giam_gia) })));
     if (tien.tong <= 0) throw new BadRequestException("Tổng báo giá phải lớn hơn 0");
 
-    if (giamQuaMuc(tien.tongGoc, tien.tongGiam, NGUONG_GIAM_GIA_PHAN_TRAM) && phamViCua(user, "bao_gia", "duyet") === null) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        code: "GIAM_GIA_VUOT_MUC",
-        message: `Giảm giá vượt ${NGUONG_GIAM_GIA_PHAN_TRAM}% tổng giá trị, cần quản lý duyệt và gửi.`,
-      });
-    }
-
     const bayGio = new Date();
-    let hieuLuc = bg.hieu_luc_den;
+    const hieuLuc = bg.hieu_luc_den;
     if (hieuLuc && hieuLuc.getTime() <= bayGio.getTime()) throw new BadRequestException("Hạn hiệu lực đã qua, hãy đặt hạn mới trước khi gửi");
-    hieuLuc ??= new Date(bayGio.getTime() + HIEU_LUC_MAC_DINH_NGAY * NGAY_MS);
+    if (!hieuLuc) throw new BadRequestException("Quản lý cần xác định ngày hết hạn báo giá trước khi duyệt");
 
     await this.prisma.$transaction(async (tx) => {
-      const kq = await tx.bao_gia.updateMany({ where: { bao_gia_id: id, trang_thai: "nhap" }, data: { trang_thai: "da_gui", hieu_luc_den: hieuLuc } });
+      const kq = await tx.bao_gia.updateMany({ where: { bao_gia_id: id, trang_thai: "nhap" }, data: { trang_thai: "da_gui", hieu_luc_den: hieuLuc, nguoi_duyet_id: user.id, duyet_luc: bayGio } });
       if (kq.count !== 1) throw new ConflictException("Báo giá vừa được người khác thay đổi, hãy tải lại");
       // Bản gửi trước đó (chưa được chấp nhận) bị thay thế bởi bản mới.
       await tx.bao_gia.updateMany({ where: { co_hoi_id: bg.co_hoi_id, trang_thai: "da_gui", bao_gia_id: { not: id } }, data: { trang_thai: "da_thay_the" } });
@@ -305,6 +301,7 @@ export class QuotesService {
 
   async huy(user: AuthUser, pv: PhamVi, id: string) {
     const { bg } = await this.timBaoGia(user, pv, id);
+    if (bg.trang_thai === "da_gui" && !user.vaiTro.includes("quan_ly")) throw new ForbiddenException("Chỉ quản lý được hủy báo giá đã duyệt và gửi");
     if (!["nhap", "da_gui"].includes(bg.trang_thai as TrangThaiBaoGia)) {
       throw new UnprocessableEntityException({ statusCode: 422, code: "TRANG_THAI_KHONG_HOP_LE", message: "Chỉ hủy được báo giá nháp hoặc đã gửi. Báo giá đã chấp nhận chỉ được thay bằng phiên bản mới." });
     }

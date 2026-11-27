@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from "@nestj
 import { CurrentUser, DataScope } from "../../common/decorators/current-user.decorator.js";
 import { RequirePermission } from "../../common/decorators/require-permission.decorator.js";
 import type { AuthUser, PhamVi } from "../../common/types/auth-user.js";
-import { TaoHoanTienDto, TaoThuTienDto, TruyVanCongNoDto } from "./dto/payment.dto.js";
+import { TaoHoanTienDto, TaoThuTienDto, TruyVanCongNoDto, TruyVanDoanhSoDto } from "./dto/payment.dto.js";
 import { PaymentsService } from "./payments.service.js";
 
 @Controller()
@@ -22,6 +22,11 @@ export class PaymentsController {
   @Get("payments/pending") @RequirePermission("thanh_toan", "xem")
   choXacNhan(@CurrentUser() user: AuthUser, @DataScope() pv: PhamVi, @Query() q: TruyVanCongNoDto) {
     return this.payments.danhSachChoXacNhan(user, pv, q);
+  }
+
+  @Get("payments/sales") @RequirePermission("thanh_toan", "duyet")
+  doanhSo(@CurrentUser() user: AuthUser, @Query() q: TruyVanDoanhSoDto) {
+    return this.payments.doanhSoTheoSale(user, q);
   }
 
   @Post("payments") @RequirePermission("thanh_toan", "them")

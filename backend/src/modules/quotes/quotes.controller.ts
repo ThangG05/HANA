@@ -34,7 +34,7 @@ export class QuotesController {
     return this.quotes.sua(user, pv, id, dto);
   }
 
-  @Post("quotes/:id/send") @RequirePermission("bao_gia", "sua")
+  @Post("quotes/:id/send") @RequirePermission("bao_gia", "duyet")
   gui(@CurrentUser() user: AuthUser, @DataScope() pv: PhamVi, @Param("id", ParseUUIDPipe) id: string) {
     return this.quotes.gui(user, pv, id);
   }

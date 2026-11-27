@@ -589,6 +589,8 @@ model bao_gia {
   trang_thai                                String               @default("nhap")
   nguoi_lap_id                              String?              @db.Uuid
   khach_xac_nhan_luc                        DateTime?            @db.Timestamptz(6)
+  nguoi_duyet_id                            String?              @db.Uuid
+  duyet_luc                                 DateTime?            @db.Timestamptz(6)
   ngay_tao                                  DateTime             @default(now()) @db.Timestamptz(6)
   ngay_cap_nhat                             DateTime             @default(now()) @db.Timestamptz(6)
   nguoi_tao_id                              String?              @db.Uuid
@@ -623,6 +625,7 @@ model ca_thuc_hien {
   chi_tiet_bao_gia_id                                 String            @db.Uuid
   bac_si_id                                           String            @db.Uuid
   co_so_id                                            String            @db.Uuid
+  lich_hen_id                                        String?           @db.Uuid
   du_kien_luc                                         DateTime?         @db.Timestamptz(6)
   bat_dau_luc                                         DateTime?         @db.Timestamptz(6)
   ket_thuc_luc                                        DateTime?         @db.Timestamptz(6)
@@ -1075,6 +1078,9 @@ model lich_hen {
   thoi_diem_den                              DateTime?       @db.Timestamptz(6)
   ly_do_huy                                  String?
   lich_hen_truoc_id                          String?         @db.Uuid
+  bao_bac_si_luc                            DateTime?       @db.Timestamptz(6)
+  nguoi_bao_id                              String?         @db.Uuid
+  roi_co_so_luc                             DateTime?       @db.Timestamptz(6)
   ngay_tao                                   DateTime        @default(now()) @db.Timestamptz(6)
   ngay_cap_nhat                              DateTime        @default(now()) @db.Timestamptz(6)
   nguoi_tao_id                               String?         @db.Uuid
@@ -1089,6 +1095,7 @@ model lich_hen {
   nhan_vien_lich_hen_nguoi_tao_idTonhan_vien nhan_vien?      @relation("lich_hen_nguoi_tao_idTonhan_vien", fields: [nguoi_tao_id], references: [nhan_vien_id], onDelete: Restrict, onUpdate: NoAction)
 
   @@unique([lich_hen_id, co_hoi_id, khach_hang_id])
+  @@unique([lich_hen_id, khach_hang_id])
   @@index([bac_si_id, bat_dau, ket_thuc], map: "idx_lich_bac_si")
   @@index([co_so_id, phong, bat_dau], map: "idx_lich_phong")
   @@index([bac_si_id])
@@ -1343,6 +1350,7 @@ model tai_lieu {
   tai_lieu_id                                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   khach_hang_id                              String        @db.Uuid
   ca_id                                      String?       @db.Uuid
+  lich_hen_id                               String?       @db.Uuid
   loai_tai_lieu                              String
   vi_tri_luu_rieng_tu                        String
   nguoi_tai_id                               String?       @db.Uuid
@@ -1379,6 +1387,9 @@ model thanh_toan {
   ben_cung_cap                                 String?
   thu_ngan_id                                  String?              @db.Uuid
   giao_dich_goc_id                             String?              @db.Uuid
+  sale_phu_trach_id                            String?              @db.Uuid
+  chi_tiet_bao_gia_id                          String?              @db.Uuid
+  xac_nhan_luc                                 DateTime?            @db.Timestamptz(6)
   ngay_tao                                     DateTime             @default(now()) @db.Timestamptz(6)
   ngay_cap_nhat                                DateTime             @default(now()) @db.Timestamptz(6)
   nguoi_tao_id                                 String?              @db.Uuid

@@ -32,8 +32,8 @@ export const CHUYEN_CO_HOI: Record<TrangThaiCoHoi, TrangThaiCoHoi[]> = {
 export const CAN_LY_DO_CO_HOI: TrangThaiCoHoi[] = ["can_nuoi_duong", "ngung_cham_soc"];
 
 /**
- * Chuyển sang các trạng thái này cần có báo giá ĐÃ CHẤP NHẬN của cơ hội.
- * Chưa bắt buộc cọc: Hana chưa chốt Q03 (khi chốt thì thêm điều kiện ở opportunities.service).
+ * Trạng thái đồng ý báo giá cần có báo giá đã được khách chấp nhận.
+ * Dịch vụ hoàn tất thực tế được tính riêng từ ca đã hoàn thành và lượt khách đã rời cơ sở.
  */
 export const TRANG_THAI_CO_HOI_CAN_BAO_GIA: TrangThaiCoHoi[] = ["da_chot"];
 
@@ -87,13 +87,8 @@ export const CHUYEN_BAO_GIA: Record<TrangThaiBaoGia, TrangThaiBaoGia[]> = {
   huy: [],
 };
 
-/** Tư vấn viên được giảm tối đa bấy nhiêu % tổng giá trị báo giá; vượt cần quyền bao_gia.duyet. Hana chưa chốt mức này. */
-export const NGUONG_GIAM_GIA_PHAN_TRAM = 10;
-/** Báo giá gửi mà chưa nhập hạn thì mặc định có hiệu lực bấy nhiêu ngày. Hana chưa chốt. */
-export const HIEU_LUC_MAC_DINH_NGAY = 14;
-
 /**
- * Tiền cọc tối thiểu (% giá trị báo giá đã chấp nhận) để chuyển cơ hội sang "Đã chốt". 0 = không yêu cầu.
+ * Tiền cọc tối thiểu (% giá trị báo giá đã chấp nhận) để chuyển cơ hội sang "Đã đồng ý báo giá". 0 = không yêu cầu.
  * [CẦN CHỐT với Hana - câu Q03]. Đổi số này là đủ, không cần sửa nơi khác.
  */
 export const COC_TOI_THIEU_PHAN_TRAM_KHI_CHOT = 0;
@@ -109,7 +104,7 @@ export const CHUYEN_CA: Record<TrangThaiCa, TrangThaiCa[]> = {
   huy: [],
 };
 
-/** Cơ hội phải ở một trong các trạng thái này mới được bắt đầu ca (đã chốt hoặc đang hậu phẫu). */
+/** Cơ hội phải có báo giá đã được khách đồng ý trước khi bắt đầu ca. */
 export const TRANG_THAI_CO_HOI_DUOC_BAT_DAU_CA = ["da_chot", "dang_hau_phau"];
 
 /** Tiền đã thu tối thiểu (% giá trị báo giá) để bắt đầu ca. 0 = không yêu cầu. [CẦN CHỐT với Hana] */

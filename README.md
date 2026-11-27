@@ -1,66 +1,51 @@
-# Hana Premium CRM
+﻿# Hana Premium CRM
 
-Monorepo gồm hai ứng dụng tách riêng và PostgreSQL:
+Monorepo gồm `frontend/` (Next.js), `backend/` (NestJS + Prisma) và PostgreSQL/Supabase. Frontend và backend chạy ở hai terminal riêng.
 
-- `frontend/`: Next.js + React + TypeScript, dashboard và biểu mẫu MVP.
-- `backend/`: NestJS REST API + Prisma, nghiệp vụ khách hàng, cơ hội, tương tác, công việc và lịch hẹn.
-- `docker-compose.yml`: PostgreSQL dùng cho phát triển local.
+## Khởi động
 
-## Khởi động lần đầu trên Windows
+1. Cài dependency ở thư mục gốc: `corepack pnpm install`.
+2. Tạo `.env` từ `.env.example`, điền URL/khóa của môi trường riêng. Không đưa `.env` vào Git.
+3. Database mới: theo [hướng dẫn migration](backend/db/migrations/README.md). Database đang dùng phải áp dụng lần lượt các migration mới chưa chạy. Không chạy baseline `000` trên database hiện có.
+4. Backend:
 
-Mở terminal ở thư mục gốc `E:\HANA\HanaPremiumCRM`:
+   ```cmd
+   cd /d E:\HANA\HanaPremiumCRM\backend
+   corepack pnpm db:generate
+   corepack pnpm dev
+   ```
 
-```cmd
-corepack pnpm install
-docker compose up -d db
-```
+5. Frontend ở terminal thứ hai:
 
-File `.env` tại thư mục gốc là cấu hình local dùng chung. Thay các secret mẫu trước khi chia sẻ hoặc triển khai.
+   ```cmd
+   cd /d E:\HANA\HanaPremiumCRM\frontend
+   corepack pnpm dev
+   ```
 
-### Database (Supabase)
+Mở `http://localhost:3000`. Mọi API nghiệp vụ yêu cầu phiên đăng nhập Supabase và kiểm tra quyền ở backend. Tạo tài khoản Auth/nhân viên/vai trò theo môi trường; dự án không lưu mật khẩu mẫu trong repository.
 
-Schema do các file SQL trong `backend/db/migrations/` quản lý (xem `README.md` trong thư mục đó). Đặt `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` trong `.env`.
+## Nghiệp vụ đã có
 
-### Backend
+- Khách hàng, nguồn khách, nhiều cơ hội dịch vụ, tương tác và công việc theo dõi.
+- Lịch hẹn, chống trùng bác sĩ/phòng, giới hạn ca bác sĩ, báo lịch trước 21h, check-in, đổi/hủy và gọi hẹn lại.
+- Lần khám, ghi nhận đồng ý, báo giá có duyệt của quản lý, thu tiền/công nợ/doanh số thực thu theo sale.
+- Ca thực hiện, mốc chăm sóc sau ca, cảnh báo y khoa và ảnh điều trị lưu riêng tư.
+- Quản lý danh mục dịch vụ và nguồn khách; ngừng dùng không xóa lịch sử.
 
-```cmd
-cd /d E:\HANA\HanaPremiumCRM\backend
-corepack pnpm exec prisma db pull --config prisma.config.ts
-corepack pnpm db:generate
-corepack pnpm dev
-```
+Quy tắc HANA đã cung cấp và những điểm còn chờ chốt nằm trong [HANA-Quy-tac-da-chot-2026-11.md](HANA-Quy-tac-da-chot-2026-11.md). Quy ước nhóm nằm trong [Kien_truc_code.md](Kien_truc_code.md).
 
-Không dùng `prisma migrate`. Mọi endpoint (trừ `/api/health`) yêu cầu token đăng nhập Supabase và quyền theo bảng `quyen_vai_tro`. Chạy kiểm tra: `corepack pnpm test`.
+## Lưu ý database
 
-### Frontend
-
-Mở terminal thứ hai:
-
-```cmd
-cd /d E:\HANA\HanaPremiumCRM\frontend
-corepack pnpm dev
-```
-
-Mở `http://localhost:3000`.
-
-## Phần đã triển khai
-
-- Tạo/tìm khách hàng; chuẩn hóa số điện thoại; cảnh báo hồ sơ có số điện thoại/email trùng nhưng không tự gộp.
-- Một khách hàng có nhiều cơ hội dịch vụ; chuyển giai đoạn theo sơ đồ đề xuất và lưu lịch sử trong cùng transaction.
-- Ghi nhận tương tác và tạo công việc theo dõi.
-- Tạo lịch hẹn, kiểm tra khoảng thời gian trùng bác sĩ/phòng và cập nhật trạng thái có lịch sử.
-- Dashboard kết nối API, biểu mẫu nhanh, danh sách cơ hội/khách/công việc/lịch hẹn.
-
-## Giới hạn hiện tại
-
-Đây là bản MVP phát triển local, chưa có đăng nhập/RBAC, audit đầy đủ, hồ sơ khám, báo giá, thanh toán, ca thực hiện, chăm sóc sau ca, gửi tin tự động hoặc tích hợp bên ngoài. API chưa yêu cầu xác thực; chỉ dùng dữ liệu giả lập/local, không nhập dữ liệu khách hàng thật và không đưa API lên Internet trước khi hoàn thành M0 về xác thực, phân quyền và audit.
-
-Các quy tắc chuyển trạng thái và xử lý lịch đang theo đề xuất trong backlog; cần Hana xác nhận trước khi coi là quy trình chính thức.
+Schema được quản lý bằng SQL trong `backend/db/migrations/`. `prisma db pull` sẽ ghi lại `backend/prisma/schema.prisma` từ trạng thái DB hiện tại và có thể làm mất thay đổi code chưa áp dụng. Không dùng `prisma migrate` cho dự án này. Sau khi thêm migration, áp dụng SQL và chạy `corepack pnpm db:generate` trong `backend/`.
 
 
-quanly@hana.test
-tuvan@hana.test
-bacsi@hana.test
-dieuduong@hana.test
 
-Khiem792k5@
+himassolp2005
+
+
+| Vai trò | Email đăng nhập | Mật khẩu mới |
+| --- | --- | --- |
+| Quản lý | `quanly@hana.test` | `2s0dJ-Fco1e2UP6lPH6rywG_SPLYKrtI` |
+| Tư vấn | `tuvan@hana.test` | `okbmhNOwCAyI_AKjNRP6i_R0F2qkyDIN` |
+| Bác sĩ | `bacsi@hana.test` | `PdZKiUVb3Wsl9WMLUL_BKzPK2F2nHWNI` |
+| Điều dưỡng/CSKH | `dieuduong@hana.test` | `OdzxqMO0SX_qvIoYqfwQO5_XcPuI-HtP` |

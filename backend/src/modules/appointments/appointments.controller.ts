@@ -38,4 +38,9 @@ export class AppointmentsController {
   doiLich(@CurrentUser() user: AuthUser, @DataScope() pv: PhamVi, @Param("id", ParseUUIDPipe) id: string, @Body() dto: DoiLichDto) {
     return this.appointments.doiLich(user, pv, id, dto);
   }
+
+  @Post(":id/notify-doctor") @RequirePermission("lich_hen", "sua")
+  baoBacSi(@CurrentUser() user: AuthUser, @DataScope() pv: PhamVi, @Param("id", ParseUUIDPipe) id: string) {
+    return this.appointments.baoBacSi(user, pv, id);
+  }
 }

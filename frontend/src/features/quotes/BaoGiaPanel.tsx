@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/src/lib/auth";
-import { ApiError, loiToiThongBao } from "@/src/lib/api-client";
+import { loiToiThongBao } from "@/src/lib/api-client";
 import { ngay, nhapSangIso, tien } from "@/src/lib/formatters";
 import { useApi } from "@/src/lib/use-api";
 import { Dialog, Loi, Nhan, Trong, Truong } from "@/src/components/ui";
@@ -13,7 +13,6 @@ import type { BaoGia } from "./types";
 
 const NHAN: Record<string, string> = { nhap: "Bản nháp", da_gui: "Đã gửi khách", da_chap_nhan: "Khách đã chấp nhận", het_han: "Hết hạn", da_thay_the: "Đã thay bằng bản mới", huy: "Đã hủy" };
 const TONE: Record<string, "xam" | "xanh" | "nau" | "do" | "vang" | "tim"> = { nhap: "vang", da_gui: "xanh", da_chap_nhan: "tim", het_han: "do", da_thay_the: "xam", huy: "xam" };
-const NGUONG = 10;
 
 export function BaoGiaPanel({ coHoiId, ketThuc, xong }: { coHoiId: string; ketThuc: boolean; xong: () => void }) {
   const { can } = useAuth();
@@ -26,7 +25,7 @@ export function BaoGiaPanel({ coHoiId, ketThuc, xong }: { coHoiId: string; ketTh
   async function chay(id: string, ten: string, f: () => Promise<unknown>) {
     setDang(id + ten); setLoi("");
     try { await f(); await ds.tai(); xong(); } catch (e) {
-      setLoi(e instanceof ApiError && e.code === "GIAM_GIA_VUOT_MUC" ? `${e.message} Nhờ quản lý mở báo giá này và bấm Gửi.` : loiToiThongBao(e));
+      setLoi(loiToiThongBao(e));
       await ds.tai();
     } finally { setDang(""); }
   }
@@ -61,18 +60,18 @@ export function BaoGiaPanel({ coHoiId, ketThuc, xong }: { coHoiId: string; ketTh
                 </tbody>
               </table>
               <div className="muted small">
-                {[b.nguoi_lap && `Lập bởi ${b.nguoi_lap}`, b.tham_kham?.bac_si && `Căn cứ khám: ${b.tham_kham.bac_si}`, b.hieu_luc_den && `Có hiệu lực đến ${ngay(b.hieu_luc_den)}`, b.khach_xac_nhan_luc && `Khách xác nhận ${ngay(b.khach_xac_nhan_luc)}`].filter(Boolean).join(" · ")}
+                {[b.nguoi_lap && `Lập bởi ${b.nguoi_lap}`, b.nguoi_duyet && `Quản lý duyệt: ${b.nguoi_duyet}`, b.tham_kham?.bac_si && `Căn cứ khám: ${b.tham_kham.bac_si}`, b.hieu_luc_den && `Có hiệu lực đến ${ngay(b.hieu_luc_den)}`, b.khach_xac_nhan_luc && `Khách xác nhận ${ngay(b.khach_xac_nhan_luc)}`].filter(Boolean).join(" · ")}
               </div>
               {can("bao_gia", "sua") && !ketThuc && (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
                   {b.trang_thai === "nhap" && <>
                     <button className="btn btn-ghost btn-sm" onClick={() => setSoan(b)}>Sửa</button>
-                    <button className="btn btn-sm" disabled={!!dang} onClick={() => chay(b.bao_gia_id, "gui", () => guiBaoGia(b.bao_gia_id))}>{bi("gui") ? "Đang gửi…" : "Gửi khách"}</button>
+                    {can("bao_gia", "duyet") && <button className="btn btn-sm" disabled={!!dang} onClick={() => chay(b.bao_gia_id, "gui", () => guiBaoGia(b.bao_gia_id))}>{bi("gui") ? "Đang duyệt…" : "Duyệt và gửi khách"}</button>}
                     <button className="btn btn-ghost btn-sm" disabled={!!dang} onClick={() => chay(b.bao_gia_id, "huy", () => huyBaoGia(b.bao_gia_id))}>Hủy bản nháp</button>
                   </>}
                   {b.trang_thai === "da_gui" && !hetHan && <>
                     <button className="btn btn-sm" disabled={!!dang} onClick={() => chay(b.bao_gia_id, "nhan", () => chapNhanBaoGia(b.bao_gia_id))}>{bi("nhan") ? "Đang lưu…" : "Khách đã chấp nhận"}</button>
-                    <button className="btn btn-ghost btn-sm" disabled={!!dang} onClick={() => chay(b.bao_gia_id, "huy", () => huyBaoGia(b.bao_gia_id))}>Hủy báo giá</button>
+                    {can("bao_gia", "duyet") && <button className="btn btn-ghost btn-sm" disabled={!!dang} onClick={() => chay(b.bao_gia_id, "huy", () => huyBaoGia(b.bao_gia_id))}>Hủy báo giá</button>}
                   </>}
                   {(b.trang_thai === "da_gui" || b.trang_thai === "da_chap_nhan" || b.trang_thai === "het_han") && !coNhap && can("bao_gia", "them") && (
                     <button className="btn btn-ghost btn-sm" disabled={!!dang} onClick={() => chay(b.bao_gia_id, "moi", () => taoPhienBanMoi(b.bao_gia_id))}>Tạo phiên bản mới</button>
@@ -170,7 +169,7 @@ function BaoGiaFormDialog({ mo, bg, coHoiId, dong, xong }: { mo: boolean; bg: Ba
         <div className="field-full">
           <b>Tổng: {tien(tong.tong)}</b>
           <span className="muted small"> · giảm {tien(tong.giam)} ({tong.phanTram.toFixed(1)}%)</span>
-          {tong.phanTram > NGUONG && <p className="muted small">Giảm trên {NGUONG}% cần quản lý duyệt: bạn vẫn lưu được bản nháp, nhưng quản lý phải là người gửi.</p>}
+          <p className="muted small">Quản lý duyệt toàn bộ báo giá và mức giảm trước khi gửi khách.</p>
         </div>
         <div className="form-actions">
           <button type="button" className="btn btn-ghost" onClick={dong}>Hủy</button>

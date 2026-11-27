@@ -8,6 +8,7 @@ import { useApi } from "@/src/lib/use-api";
 import { Dialog, Loi, Nhan, Trong, Truong } from "@/src/components/ui";
 import { layCoSo, layNhanVien } from "../catalogs/api";
 import { layBaoGiaTheoCoHoi } from "../quotes/api";
+import { layDanhSachLich } from "../appointments/api";
 import { batDauCa, doiLichCa, ghiYKhoaCa, hoanCa, hoanThanhCa, huyCa, layCa, layCaTheoCoHoi, taoCa } from "./api";
 import type { Ca } from "./types";
 
@@ -58,7 +59,7 @@ export function CaPanel({ coHoiId, xong }: { coHoiId: string; xong: () => void }
                 {c.xem_duoc_y_khoa && (
                   <button className="btn btn-sm" onClick={() => setYk(c)}>{dong || c.trang_thai === "dang_thuc_hien" ? "Xem / ghi chú y khoa" : "Ghi kiểm tra trước ca"}</button>
                 )}
-                {sua && (c.trang_thai === "du_kien" || c.trang_thai === "hoan") && <button className="btn btn-ghost btn-sm" onClick={() => setLich(c)}>Đổi lịch</button>}
+                {sua && !c.lich_hen_id && (c.trang_thai === "du_kien" || c.trang_thai === "hoan") && <button className="btn btn-ghost btn-sm" onClick={() => setLich(c)}>Đổi lịch</button>}
                 {sua && c.trang_thai === "du_kien" && <button className="btn btn-ghost btn-sm" disabled={!!dang} onClick={() => chay(c.ca_id, () => hoanCa(c.ca_id))}>Hoãn</button>}
                 {sua && (c.trang_thai === "du_kien" || c.trang_thai === "hoan") && <button className="btn btn-ghost btn-sm" disabled={!!dang} onClick={() => chay(c.ca_id, () => huyCa(c.ca_id))}>Hủy ca</button>}
                 {yKhoa && c.xem_duoc_y_khoa && c.trang_thai === "du_kien" && <button className="btn btn-sm" disabled={!!dang} onClick={() => chay(c.ca_id, () => batDauCa(c.ca_id))}>{dang === c.ca_id ? "Đang lưu…" : "Bắt đầu ca"}</button>}
@@ -76,25 +77,22 @@ export function CaPanel({ coHoiId, xong }: { coHoiId: string; xong: () => void }
 }
 
 function LapCaDialog({ mo, coHoiId, dong, xong }: { mo: boolean; coHoiId: string; dong: () => void; xong: () => void }) {
-  const { user } = useAuth();
   const bg = useApi(() => (mo ? layBaoGiaTheoCoHoi(coHoiId) : Promise.resolve([])), [mo, coHoiId]);
-  const bacSi = useApi(() => (mo ? layNhanVien("bac_si") : Promise.resolve([])), [mo]);
-  const coSo = useApi(() => (mo ? layCoSo() : Promise.resolve([])), [mo]);
+  const lichHen = useApi(() => (mo ? layDanhSachLich({ coHoiId, pageSize: 100 }) : Promise.resolve(null)), [mo, coHoiId]);
   const [hm, setHm] = useState("");
-  const [bacSiId, setBacSiId] = useState("");
-  const [coSoId, setCoSoId] = useState("");
-  const [luc, setLuc] = useState("");
+  const [lichHenId, setLichHenId] = useState("");
   const [loi, setLoi] = useState("");
   const [dang, setDang] = useState(false);
   const chapNhan = (bg.data ?? []).find((b) => b.trang_thai === "da_chap_nhan");
-  useEffect(() => { if (mo) { setHm(""); setBacSiId(""); setCoSoId(user?.coSoId ?? ""); setLuc(""); setLoi(""); } }, [mo, user?.coSoId]);
+  const lichHopLe = (lichHen.data?.items ?? []).filter((l) => l.loai_lich_hen === "thuc_hien" && !!l.bac_si_id && ["da_xac_nhan", "da_den"].includes(l.trang_thai));
+  useEffect(() => { if (mo) { setHm(""); setLichHenId(""); setLoi(""); } }, [mo]);
 
   async function gui(e: FormEvent) {
     e.preventDefault();
     if (!chapNhan) return;
     setDang(true); setLoi("");
     try {
-      await taoCa({ baoGiaId: chapNhan.bao_gia_id, chiTietBaoGiaId: hm, ...(bacSiId && { bacSiId }), ...(coSoId && { coSoId }), ...(luc && { duKienLuc: nhapSangIso(luc) }) });
+      await taoCa({ baoGiaId: chapNhan.bao_gia_id, chiTietBaoGiaId: hm, lichHenId });
       xong(); dong();
     } catch (err) { setLoi(loiToiThongBao(err)); } finally { setDang(false); }
   }
@@ -110,22 +108,16 @@ function LapCaDialog({ mo, coHoiId, dong, xong }: { mo: boolean; coHoiId: string
             {(chapNhan?.hang_muc ?? []).map((h) => <option key={h.chi_tiet_bao_gia_id} value={h.chi_tiet_bao_gia_id}>{h.ten_hang_muc}</option>)}
           </select>
         </Truong>
-        <Truong nhan="Bác sĩ">
-          <select value={bacSiId} onChange={(e) => setBacSiId(e.target.value)}>
-            <option value="">{user?.vaiTro?.includes("bac_si") ? "Chính tôi" : "Chọn bác sĩ"}</option>
-            {(bacSi.data ?? []).map((b) => <option key={b.nhan_vien_id} value={b.nhan_vien_id}>{b.ho_ten}</option>)}
+        <Truong nhan="Lịch thực hiện đã xác nhận *">
+          <select required value={lichHenId} onChange={(e) => setLichHenId(e.target.value)}>
+            <option value="">Chọn lịch của khách</option>
+            {lichHopLe.map((l) => <option key={l.lich_hen_id} value={l.lich_hen_id}>{ngayGio(l.bat_dau)} · BS {l.bac_si}</option>)}
           </select>
         </Truong>
-        <Truong nhan="Cơ sở">
-          <select value={coSoId} onChange={(e) => setCoSoId(e.target.value)}>
-            <option value="">Cơ sở của tôi</option>
-            {(coSo.data ?? []).map((c) => <option key={c.co_so_id} value={c.co_so_id}>{c.ten_co_so}</option>)}
-          </select>
-        </Truong>
-        <Truong nhan="Giờ dự kiến"><input type="datetime-local" value={luc} onChange={(e) => setLuc(e.target.value)} /></Truong>
+        {!lichHen.dangTai && lichHopLe.length === 0 && <p className="field-full muted small">Cần đặt và xác nhận lịch loại Thực hiện có bác sĩ trước khi lập ca.</p>}
         <div className="dialog-actions field-full">
           <button type="button" className="btn btn-ghost" onClick={dong}>Đóng</button>
-          <button className="btn" disabled={dang || !chapNhan}>{dang ? "Đang lưu…" : "Lên lịch"}</button>
+          <button className="btn" disabled={dang || !chapNhan || !lichHenId}>{dang ? "Đang lưu…" : "Lên lịch"}</button>
         </div>
       </form>
     </Dialog>

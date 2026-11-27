@@ -86,8 +86,8 @@ export class CustomersService {
   }
 
   private async kiemTraThamChieu(user: AuthUser, pv: PhamVi, nguonId?: string, gioiThieuId?: string, chinhId?: string) {
-    if (nguonId && !(await this.prisma.nguon_khach.findUnique({ where: { nguon_id: nguonId } }))) {
-      throw new BadRequestException("Nguồn khách không tồn tại");
+    if (nguonId && !(await this.prisma.nguon_khach.findFirst({ where: { nguon_id: nguonId, dang_hoat_dong: true }, select: { nguon_id: true } }))) {
+      throw new BadRequestException("Nguồn khách không tồn tại hoặc đã ngừng dùng");
     }
     if (gioiThieuId) {
       if (gioiThieuId === chinhId) throw new BadRequestException("Khách không thể tự giới thiệu chính mình");
@@ -139,7 +139,7 @@ export class CustomersService {
     const zaloMoi = zalo === undefined ? cu.zalo_id : zalo;
     if (!sdtMoi && !emailMoi && !zaloMoi) throw new BadRequestException("Hồ sơ phải còn ít nhất một kênh liên hệ");
 
-    await this.kiemTraThamChieu(user, pv, dto.nguonDauTienId, dto.khachGioiThieuId, id);
+    await this.kiemTraThamChieu(user, pv, dto.nguonDauTienId === cu.nguon_dau_tien_id ? undefined : dto.nguonDauTienId, dto.khachGioiThieuId, id);
     if ((sdt !== undefined || email !== undefined) && !dto.xacNhanTrungSo) {
       const trung = await this.timTrung(sdtMoi, emailMoi, id);
       if (trung.length) await this.baoTrung(user, pv, trung);

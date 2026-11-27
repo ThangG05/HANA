@@ -12,7 +12,8 @@ export class TaoLichHenDto {
   @IsOptional() @IsString() @MaxLength(50) phong?: string;
   @IsOptional() @IsIn(LOAI) loaiLichHen?: string;
   @IsDateString() batDau: string;
-  @IsDateString() ketThuc: string;
+  /** Bỏ trống: dùng thời lượng gợi ý đang cấu hình (50 phút). */
+  @IsOptional() @IsDateString() ketThuc?: string;
 }
 
 export class DoiTrangThaiLichHenDto {
