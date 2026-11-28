@@ -36,6 +36,7 @@ export default function LoginPage() {
   return (
     <main className="login">
       <section className="login-card" aria-labelledby="login-title">
+        <div className="login-card-glow" aria-hidden="true" />
         <div className="brand login-brand">
           <div className="brand-mark">H</div>
           <div>
@@ -60,8 +61,22 @@ export default function LoginPage() {
       </section>
       <aside className="login-visual" aria-hidden="true">
         <div className="login-visual-copy"><span className="eyebrow">HANA PREMIUM · CRM</span><h2>Chăm sóc trọn vẹn,<br />trên một hành trình.</h2><p>Mọi tương tác, lịch hẹn và công việc trong cùng một không gian rõ ràng.</p></div>
-        <div className="ribbon-scene"><div className="ribbon ribbon-back" /><div className="ribbon ribbon-mid" /><div className="ribbon ribbon-front" /><div className="ribbon-glow" /></div>
-        <div className="login-visual-label">Giao diện nhận diện đề xuất</div>
+        <div className="login-scene">
+          <div className="login-scene-aura" />
+          <div className="login-orbit login-orbit-one" />
+          <div className="login-orbit login-orbit-two" />
+          <div className="login-orbit login-orbit-three" />
+          <div className="login-orb"><span>H</span></div>
+          <div className="login-float-card login-float-card-one">
+            <span className="login-float-index">01 / KẾT NỐI</span>
+            <span className="login-float-line"><i /><b>Tiếp nhận tận tâm</b></span>
+          </div>
+          <div className="login-float-card login-float-card-two">
+            <span className="login-float-index">02 / ĐỒNG HÀNH</span>
+            <span className="login-float-line"><i /><b>Chăm sóc liền mạch</b></span>
+          </div>
+        </div>
+        <div className="login-visual-label"><span>HANA PREMIUM</span><span>Chăm sóc với sự tinh tế</span></div>
       </aside>
     </main>
   );
